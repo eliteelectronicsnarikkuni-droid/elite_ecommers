@@ -3240,6 +3240,13 @@
 /* ========================================================
    3-Column Dark Footer (About Us, Menu, Contact)
    ======================================================== */
+.grand-footer,
+#about,
+#about-col,
+#contact {
+  scroll-margin-top: 85px;
+}
+
 .grand-footer {
   background-color: #000000;
   color: #ffffff;

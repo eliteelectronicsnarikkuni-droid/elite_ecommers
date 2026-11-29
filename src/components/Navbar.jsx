@@ -196,11 +196,24 @@ const Navbar = () => {
     e.preventDefault();
     setIsMobileMenuOpen(false);
     setIsSearchFocused(false);
-    if (window.location.pathname === '/') {
+    sessionStorage.removeItem('home_scroll_y');
+
+    const performScroll = () => {
       const el = document.getElementById('about');
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
+        const navHeight = 85;
+        const rect = el.getBoundingClientRect();
+        const targetY = (window.pageYOffset || document.documentElement.scrollTop) + rect.top - navHeight;
+        window.scrollTo({
+          top: Math.max(0, targetY),
+          behavior: 'smooth'
+        });
       }
+    };
+
+    if (location.pathname === '/') {
+      setTimeout(performScroll, 50);
+      setTimeout(performScroll, 220);
     } else {
       navigate('/#about');
     }
@@ -210,11 +223,24 @@ const Navbar = () => {
     e.preventDefault();
     setIsMobileMenuOpen(false);
     setIsSearchFocused(false);
-    if (window.location.pathname === '/') {
+    sessionStorage.removeItem('home_scroll_y');
+
+    const performScroll = () => {
       const el = document.getElementById('contact');
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
+        const navHeight = 85;
+        const rect = el.getBoundingClientRect();
+        const targetY = (window.pageYOffset || document.documentElement.scrollTop) + rect.top - navHeight;
+        window.scrollTo({
+          top: Math.max(0, targetY),
+          behavior: 'smooth'
+        });
       }
+    };
+
+    if (location.pathname === '/') {
+      setTimeout(performScroll, 50);
+      setTimeout(performScroll, 220);
     } else {
       navigate('/#contact');
     }

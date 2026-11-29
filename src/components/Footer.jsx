@@ -40,7 +40,13 @@ const Footer = () => {
     e.preventDefault();
     const el = document.getElementById('about');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      const navHeight = 85;
+      const rect = el.getBoundingClientRect();
+      const targetY = (window.pageYOffset || document.documentElement.scrollTop) + rect.top - navHeight;
+      window.scrollTo({
+        top: Math.max(0, targetY),
+        behavior: 'smooth'
+      });
     }
   };
 
@@ -48,7 +54,8 @@ const Footer = () => {
     <footer id="about" className="grand-footer">
       <div className="grand-footer-container">
         {/* Column 1: About */}
-        <div className="footer-col">
+        <div className="footer-col" id="about-col">
+          <h3 className="footer-heading">About Us</h3>
           <div className="footer-logo-wrap">
             <img src="/logo.png" alt="Elite Electronics" className="footer-logo-image" />
           </div>

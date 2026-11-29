@@ -120,15 +120,45 @@ const Home = () => {
   }, [isMobileFilterOpen]);
 
   useEffect(() => {
-    if (window.location.hash === '#about') {
-      setTimeout(() => {
-        document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
+    const hash = window.location.hash;
+    if (hash === '#about' || hash === '#contact') {
+      sessionStorage.removeItem('home_scroll_y');
+      const targetId = hash.replace('#', '');
+      
+      const scrollToSection = () => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          const navHeight = 85;
+          const rect = el.getBoundingClientRect();
+          const targetY = (window.pageYOffset || document.documentElement.scrollTop) + rect.top - navHeight;
+          window.scrollTo({
+            top: Math.max(0, targetY),
+            behavior: 'smooth'
+          });
+          return true;
+        }
+        return false;
+      };
+
+      const t1 = setTimeout(scrollToSection, 80);
+      const t2 = setTimeout(scrollToSection, 300);
+      const t3 = setTimeout(scrollToSection, 650);
+
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+        clearTimeout(t3);
+      };
     }
-  }, []);
+  }, [products.length]);
 
   // Restore scroll position when navigating back from ProductDetail
   useLayoutEffect(() => {
+    if (window.location.hash === '#about' || window.location.hash === '#contact') {
+      sessionStorage.removeItem('home_scroll_y');
+      return;
+    }
+
     const savedY = sessionStorage.getItem('home_scroll_y');
     if (savedY !== null && products.length > 0) {
       const targetY = Number(savedY);
