@@ -4,6 +4,7 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ScrollToTop from './components/ScrollToTop'
 import Home from './pages/Home'
+import Products from './pages/Products'
 import ProductDetail from './pages/ProductDetail'
 import Admin from './pages/Admin'
 import './App.css'
@@ -16,6 +17,7 @@ function App() {
       <main className="main-content">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/products" element={<Products />} />
           <Route path="/product/:id" element={<ProductDetail />} />
           <Route path="/EElite" element={<Admin />} />
         </Routes>

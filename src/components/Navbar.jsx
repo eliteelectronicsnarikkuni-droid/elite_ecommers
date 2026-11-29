@@ -112,10 +112,16 @@ const Navbar = () => {
     setSelectedIndex(-1);
     setIsSearchFocused(true);
 
-    if (value.trim()) {
-      navigate(`/?q=${encodeURIComponent(value.trim())}`, { replace: true });
+    if (location.pathname === '/products') {
+      if (value.trim()) {
+        navigate(`/products?q=${encodeURIComponent(value.trim())}`, { replace: true });
+      } else {
+        navigate('/products', { replace: true });
+      }
     } else {
-      navigate('/', { replace: true });
+      if (value.trim()) {
+        navigate(`/products?q=${encodeURIComponent(value.trim())}`);
+      }
     }
   };
 
@@ -123,9 +129,13 @@ const Navbar = () => {
     e.preventDefault();
     setIsSearchFocused(false);
     if (searchQuery.trim()) {
-      navigate(`/?q=${encodeURIComponent(searchQuery.trim())}`);
+      navigate(`/products?q=${encodeURIComponent(searchQuery.trim())}`);
     } else {
-      navigate('/');
+      if (location.pathname === '/products') {
+        navigate('/products');
+      } else {
+        navigate('/');
+      }
     }
     searchInputRef.current?.blur();
   };
@@ -141,14 +151,18 @@ const Navbar = () => {
     setSearchQuery(term);
     setIsSearchFocused(false);
     setIsMobileMenuOpen(false);
-    navigate(`/?q=${encodeURIComponent(term)}`);
+    navigate(`/products?q=${encodeURIComponent(term)}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleClearSearch = () => {
     setSearchQuery('');
     setSelectedIndex(-1);
-    navigate('/');
+    if (location.pathname === '/products') {
+      navigate('/products');
+    } else {
+      navigate('/');
+    }
     searchInputRef.current?.focus();
   };
 
@@ -400,7 +414,8 @@ const Navbar = () => {
 
           {/* Desktop Navigation Links */}
           <div className="nav-links">
-            <Link to="/" onClick={handleShopClick} className="nav-link">Shop</Link>
+            <Link to="/" onClick={handleShopClick} className="nav-link">Home</Link>
+            <Link to="/products" className="nav-link" onClick={() => setIsMobileMenuOpen(false)}>All Products</Link>
             <a href="#about" onClick={handleAboutClick} className="nav-link">About Us</a>
             <a href="#contact" onClick={handleContactClick} className="nav-link">Contact Us</a>
           </div>
@@ -425,7 +440,14 @@ const Navbar = () => {
               className="mobile-nav-link" 
               onClick={handleShopClick}
             >
-              Shop
+              Home
+            </Link>
+            <Link 
+              to="/products" 
+              className="mobile-nav-link" 
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              All Products
             </Link>
             <a 
               href="#about" 

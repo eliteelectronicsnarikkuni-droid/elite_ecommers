@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useLayoutEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { getProducts, getCachedProducts } from '../services/productService';
 import { getBanners, getCachedBanners } from '../services/bannerService';
 import ProductCard from '../components/ProductCard';
@@ -33,6 +33,7 @@ const SORT_OPTIONS = [
 
 const Home = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const query = searchParams.get('q') || '';
 
   // Synchronously initialize from cache so back navigation renders full height immediately with 0ms delay!
@@ -326,14 +327,10 @@ const Home = () => {
       if (currentBanner.link.startsWith('http')) {
         window.open(currentBanner.link, '_blank');
       } else {
-        window.location.href = currentBanner.link;
+        navigate(currentBanner.link);
       }
     } else {
-      // Smoothly scroll down to the product catalog
-      const el = document.getElementById('products-catalog') || document.querySelector('.products-section');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      navigate('/products');
     }
   };
 
@@ -786,12 +783,11 @@ const Home = () => {
               <button 
                 type="button" 
                 className="shop-all-view-all-btn"
-                onClick={() => {
-                  const el = document.getElementById('products-catalog') || document.querySelector('.products-section');
-                  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
+                onClick={() => navigate('/products')}
+                aria-label="View all products"
               >
-                View all
+                <span>View all</span>
+                <ArrowRight size={15} />
               </button>
             </div>
 
@@ -815,11 +811,33 @@ const Home = () => {
                 <p style={{ color: 'var(--color-text-light)', marginTop: '0.5rem' }}>{error}</p>
               </div>
             ) : filteredProducts.length > 0 ? (
-              <div className="products-grid homepage-products-grid">
-                {filteredProducts.map(product => (
-                  <ProductCard key={product.id} product={product} layout="grid" />
-                ))}
-              </div>
+              <>
+                <div className="products-grid homepage-products-grid">
+                  {filteredProducts.slice(0, 16).map(product => (
+                    <ProductCard key={product.id} product={product} layout="grid" />
+                  ))}
+                </div>
+
+                {filteredProducts.length > 16 && (
+                  <div className="home-see-more-section">
+                    <button 
+                      type="button" 
+                      className="home-see-more-btn"
+                      onClick={() => {
+                        navigate('/products');
+                        window.scrollTo({ top: 0, behavior: 'instant' });
+                      }}
+                    >
+                      <span>See More Products</span>
+                      <span className="see-more-count-pill">+{filteredProducts.length - 16} more</span>
+                      <ArrowRight size={18} />
+                    </button>
+                    <p className="home-see-more-hint">
+                      Showing 16 of {filteredProducts.length} products. Click to view the full catalog with search and filters.
+                    </p>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="filter-empty-state">
                 <div className="empty-filter-icon-circle">
