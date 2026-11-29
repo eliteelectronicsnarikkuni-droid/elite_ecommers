@@ -4,15 +4,15 @@ import { compressImage, formatFileSize } from '../utils/imageCompressor';
 const BANNER_STORAGE_KEY = 'elite_store_banners_v1';
 const SYSTEM_BANNERS_RECORD_ID = '__site_banners__';
 
-// Default initial banner for fresh stores
+// Default initial banner for fresh stores (responsive landscape for desktop, portrait for phone)
 const DEFAULT_BANNERS = [
   {
     id: 'default_banner_1',
     title: '',
     subtitle: '',
-    imageUrl: '/banner-hero.jpg',
-    desktopImageUrl: '/banner-hero.jpg',
-    mobileImageUrl: '',
+    imageUrl: '/banner-desktop.jpg',
+    desktopImageUrl: '/banner-desktop.jpg',
+    mobileImageUrl: '/banner-mobile.jpg',
     targetDevice: 'all',
     link: '#products-catalog',
     isActive: true,
@@ -58,14 +58,14 @@ export const getCachedBanners = () => {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
         const upgraded = parsed.map((b) => {
-          if (b.id === 'default_banner_1' && b.imageUrl && b.imageUrl.includes('unsplash.com')) {
+          if (b.id === 'default_banner_1' && (!b.desktopImageUrl || b.desktopImageUrl === '/banner-hero.jpg' || b.imageUrl?.includes('unsplash.com'))) {
             return {
               ...b,
               title: '',
               subtitle: '',
-              imageUrl: '/banner-hero.jpg',
-              desktopImageUrl: '/banner-hero.jpg',
-              mobileImageUrl: '',
+              imageUrl: '/banner-desktop.jpg',
+              desktopImageUrl: '/banner-desktop.jpg',
+              mobileImageUrl: '/banner-mobile.jpg',
               targetDevice: 'all',
               link: '#products-catalog'
             };
@@ -102,14 +102,16 @@ export const getBanners = async () => {
             let title = b.title || '';
             let subtitle = b.subtitle || '';
             let link = b.link || '#products-catalog';
-            if (b.id === 'default_banner_1' && img.includes('unsplash.com')) {
-              img = '/banner-hero.jpg';
+            if (b.id === 'default_banner_1' && (img.includes('unsplash.com') || img === '/banner-hero.jpg')) {
+              img = '/banner-desktop.jpg';
               title = '';
               subtitle = '';
             }
             return normalizeBannerItem({
               ...b,
               imageUrl: img,
+              desktopImageUrl: b.desktopImageUrl || img,
+              mobileImageUrl: b.mobileImageUrl || '/banner-mobile.jpg',
               title,
               subtitle,
               link
@@ -137,14 +139,14 @@ export const getBanners = async () => {
           let parsed = JSON.parse(prodData.description);
           if (Array.isArray(parsed) && parsed.length > 0) {
             parsed = parsed.map((b) => {
-              if (b.id === 'default_banner_1' && b.imageUrl && b.imageUrl.includes('unsplash.com')) {
+              if (b.id === 'default_banner_1' && (!b.desktopImageUrl || b.desktopImageUrl === '/banner-hero.jpg' || b.imageUrl?.includes('unsplash.com'))) {
                 return {
                   ...b,
                   title: '',
                   subtitle: '',
-                  imageUrl: '/banner-hero.jpg',
-                  desktopImageUrl: '/banner-hero.jpg',
-                  mobileImageUrl: '',
+                  imageUrl: '/banner-desktop.jpg',
+                  desktopImageUrl: '/banner-desktop.jpg',
+                  mobileImageUrl: '/banner-mobile.jpg',
                   targetDevice: 'all',
                   link: '#products-catalog'
                 };

@@ -46,14 +46,14 @@ const Home = () => {
   const [banners, setBanners] = useState(() => cachedBanners || []);
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
 
-  // Screen width detection for responsive banner targeting
+  // Screen width detection for responsive banner targeting (< 768px mobile phones, >= 768px tablets & desktops)
   const [isMobileScreen, setIsMobileScreen] = useState(
-    () => (typeof window !== 'undefined' ? window.innerWidth <= 768 : false)
+    () => (typeof window !== 'undefined' ? window.innerWidth < 768 : false)
   );
 
   useEffect(() => {
     const handleResize = () => {
-      setIsMobileScreen(window.innerWidth <= 768);
+      setIsMobileScreen(window.innerWidth < 768);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -366,10 +366,10 @@ const Home = () => {
                   return (
                     <picture className="store-banner-picture">
                       {mobileImg && (
-                        <source media="(max-width: 768px)" srcSet={mobileImg} />
+                        <source media="(max-width: 767px)" srcSet={mobileImg} />
                       )}
                       {desktopImg && (
-                        <source media="(min-width: 769px)" srcSet={desktopImg} />
+                        <source media="(min-width: 768px)" srcSet={desktopImg} />
                       )}
                       <img 
                         src={fallbackImg} 

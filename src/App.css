@@ -621,9 +621,7 @@
   background-color: #f8fafc;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
   border: 1px solid rgba(226, 232, 240, 0.8);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
 }
 
 .banner-wrapper:hover {
@@ -631,11 +629,17 @@
   box-shadow: 0 12px 32px rgba(0, 82, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
+.store-banner-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .store-banner-img {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 560px;
+  max-height: 540px;
   object-fit: cover;
   object-position: center;
   transition: transform 0.3s ease;
@@ -687,15 +691,17 @@
   box-shadow: 0 4px 12px rgba(0, 82, 255, 0.25);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 767px) {
   .store-banner-section {
     padding: 0.4rem 0.5rem 0;
   }
 
   .banner-wrapper {
-    border-radius: 12px;
+    border-radius: 14px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
     min-height: auto;
+    width: 100%;
+    display: block;
   }
 
   .store-banner-picture {
@@ -705,6 +711,7 @@
   }
 
   .store-banner-img {
+    display: block;
     width: 100%;
     height: auto;
     max-height: 580px;
