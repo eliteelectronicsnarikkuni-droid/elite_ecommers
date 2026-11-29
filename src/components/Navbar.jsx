@@ -140,10 +140,15 @@ const Navbar = () => {
     searchInputRef.current?.blur();
   };
 
-  const handleSelectProduct = (productId) => {
+  const handleSelectProduct = (prod) => {
     setIsSearchFocused(false);
     setIsMobileMenuOpen(false);
-    navigate(`/product/${productId}`);
+    searchInputRef.current?.blur();
+
+    const searchTerm = prod?.category || prod?.name || '';
+    setSearchQuery(searchTerm);
+
+    navigate(`/products?q=${encodeURIComponent(searchTerm)}&related=${encodeURIComponent(prod?.id || '')}`);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
@@ -301,7 +306,7 @@ const Navbar = () => {
                             <div
                               key={prod.id}
                               className="suggestion-item product-item"
-                              onClick={() => handleSelectProduct(prod.id)}
+                              onClick={() => handleSelectProduct(prod)}
                             >
                               {prodImg ? (
                                 <img
@@ -372,7 +377,7 @@ const Navbar = () => {
                         <div
                           key={prod.id}
                           className="suggestion-item product-item"
-                          onClick={() => handleSelectProduct(prod.id)}
+                          onClick={() => handleSelectProduct(prod)}
                         >
                           {prodImg ? (
                             <img

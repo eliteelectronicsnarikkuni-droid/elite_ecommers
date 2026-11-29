@@ -24,12 +24,19 @@ const Products = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const query = searchParams.get('q') || '';
+  const relatedId = searchParams.get('related') || '';
 
   // Synchronously initialize from cache for 0ms render
   const cachedInitial = getCachedProducts({ includeHidden: false });
   const [products, setProducts] = useState(() => cachedInitial || []);
   const [loading, setLoading] = useState(() => !cachedInitial || cachedInitial.length === 0);
   const [error, setError] = useState(null);
+
+  // Find target related product if navigating from a search suggestion
+  const targetRelatedProduct = useMemo(() => {
+    if (!relatedId) return null;
+    return products.find(p => p.id === relatedId) || null;
+  }, [products, relatedId]);
 
   // Filter & Sort States (Original Amazon-style layout)
   const [selectedPriceRange, setSelectedPriceRange] = useState('all');
@@ -152,9 +159,10 @@ const Products = () => {
     setCustomMinPrice('');
     setCustomMaxPrice('');
     setAppliedCustomPrice({ min: '', max: '' });
-    if (query) {
+    if (query || relatedId) {
       const newParams = new URLSearchParams(searchParams);
       newParams.delete('q');
+      newParams.delete('related');
       setSearchParams(newParams);
     }
     setIsMobileFilterOpen(false);
@@ -163,6 +171,7 @@ const Products = () => {
   // Filtered and sorted products
   const filteredProducts = useMemo(() => {
     const queryClean = query.trim().toLowerCase();
+    const relatedCategory = targetRelatedProduct?.category?.trim().toLowerCase() || '';
 
     return products
       .filter((product) => {
@@ -172,12 +181,24 @@ const Products = () => {
           return false;
         }
 
-        // 1. Text Search Match
-        const matchesQuery = !queryClean || (
-          (product.name && product.name.toLowerCase().includes(queryClean)) ||
-          (product.description && product.description.toLowerCase().includes(queryClean)) ||
-          (product.category && product.category.toLowerCase().includes(queryClean))
-        );
+        // 1. Text & Related Match
+        let matchesQuery = true;
+        if (targetRelatedProduct) {
+          const isSameProduct = product.id === targetRelatedProduct.id;
+          const isSameCategory = Boolean(relatedCategory && product.category && product.category.trim().toLowerCase() === relatedCategory);
+          const matchesText = Boolean(queryClean && (
+            (product.name && product.name.toLowerCase().includes(queryClean)) ||
+            (product.description && product.description.toLowerCase().includes(queryClean)) ||
+            (product.category && product.category.toLowerCase().includes(queryClean))
+          ));
+          matchesQuery = isSameProduct || isSameCategory || matchesText;
+        } else if (queryClean) {
+          matchesQuery = Boolean(
+            (product.name && product.name.toLowerCase().includes(queryClean)) ||
+            (product.description && product.description.toLowerCase().includes(queryClean)) ||
+            (product.category && product.category.toLowerCase().includes(queryClean))
+          );
+        }
 
         // 2. Price Filter Match
         let matchesPrice = true;
@@ -200,6 +221,12 @@ const Products = () => {
         return matchesQuery && matchesPrice;
       })
       .sort((a, b) => {
+        // When related product specified, always sort clicked product to position #1 if featured
+        if (targetRelatedProduct && selectedSort === 'featured') {
+          if (a.id === targetRelatedProduct.id) return -1;
+          if (b.id === targetRelatedProduct.id) return 1;
+        }
+
         if (selectedSort === 'price-low') {
           return Number(a.price || 0) - Number(b.price || 0);
         }
@@ -230,12 +257,12 @@ const Products = () => {
 
         return 0;
       });
-  }, [products, query, selectedPriceRange, selectedSort, appliedCustomPrice]);
+  }, [products, query, targetRelatedProduct, selectedPriceRange, selectedSort, appliedCustomPrice]);
 
   const activeFiltersCount = 
     (selectedPriceRange !== 'all' ? 1 : 0) +
     (selectedSort !== 'featured' ? 1 : 0) +
-    (query ? 1 : 0);
+    (query || relatedId ? 1 : 0);
 
   return (
     <div className="products-page-container">
@@ -245,7 +272,9 @@ const Products = () => {
           <Link to="/" className="breadcrumb-link">Home</Link>
           <span className="breadcrumb-separator">/</span>
           <span className="breadcrumb-current">
-            {query ? `Search: "${query}"` : 'All Products'}
+            {targetRelatedProduct
+              ? `Related: ${targetRelatedProduct.category || query}`
+              : query ? `Search: "${query}"` : 'All Products'}
           </span>
         </div>
       </div>
@@ -253,7 +282,9 @@ const Products = () => {
       {/* PAGE HEADING */}
       <div className="shop-all-products-header" style={{ marginBottom: '1.25rem' }}>
         <h1 className="shop-all-title">
-          {query ? `Results for "${query}"` : 'All Products'}
+          {targetRelatedProduct
+            ? `Related Products: ${targetRelatedProduct.category || query}`
+            : query ? `Results for "${query}"` : 'All Products'}
         </h1>
       </div>
 
@@ -542,18 +573,19 @@ const Products = () => {
               <span className="products-count-label">
                 Found <strong>{filteredProducts.length}</strong> product{filteredProducts.length === 1 ? '' : 's'}
               </span>
-              {query && (
+              {(query || relatedId) && (
                 <div className="desktop-search-active-chips">
                   <span className="filter-chip">
-                    Search: "{query}"
+                    {targetRelatedProduct ? `Related: ${targetRelatedProduct.category || query}` : `Search: "${query}"`}
                     <button 
                       type="button" 
                       onClick={() => {
                         const newParams = new URLSearchParams(searchParams);
                         newParams.delete('q');
+                        newParams.delete('related');
                         setSearchParams(newParams);
                       }}
-                      aria-label="Clear search query"
+                      aria-label="Clear filter"
                     >
                       <X size={12} />
                     </button>
