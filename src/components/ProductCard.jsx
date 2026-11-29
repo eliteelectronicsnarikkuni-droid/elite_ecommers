@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, ChevronRight, Truck } from 'lucide-react';
 
-const ProductCard = ({ product, layout = 'grid' }) => {
+const ProductCard = ({ product, layout = 'grid', id }) => {
   if (!product || product.isHidden === true || product.is_hidden === true) {
     return null;
   }
@@ -59,6 +59,7 @@ const ProductCard = ({ product, layout = 'grid' }) => {
     return (
       <Link 
         to={targetUrl} 
+        id={id || `product-${product.id}`}
         className="product-card-list"
         onClick={handleClick}
         aria-label={`View details for ${product.name}`}
@@ -173,6 +174,7 @@ const ProductCard = ({ product, layout = 'grid' }) => {
   return (
     <Link 
       to={targetUrl} 
+      id={id || `product-${product.id}`}
       className="product-card"
       onClick={handleClick}
       aria-label={`View details for ${product.name}`}

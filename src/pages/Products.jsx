@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, useLocation, Link } from 'react-router-dom';
 import { getProducts, getCachedProducts } from '../services/productService';
 import ProductCard from '../components/ProductCard';
 import { Filter, X, RotateCcw } from 'lucide-react';
@@ -22,6 +22,7 @@ const SORT_OPTIONS = [
 
 const Products = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const query = searchParams.get('q') || '';
 
   // Synchronously initialize from cache for 0ms render
@@ -49,6 +50,42 @@ const Products = () => {
       document.body.style.overflow = '';
     };
   }, [isMobileFilterOpen]);
+
+  // Smooth scroll to unseen products if navigated from Home "See More Products"
+  useEffect(() => {
+    const isMoreNav = location.hash === '#more-products' || location.state?.scrollToUnseen;
+    if (!isMoreNav) return;
+
+    let attempts = 0;
+    const maxAttempts = 20;
+
+    const performScroll = () => {
+      const targetEl = 
+        document.getElementById('more-products') || 
+        (location.state?.targetId ? document.getElementById(`product-${location.state.targetId}`) : null) ||
+        document.getElementById('last-home-product');
+
+      if (targetEl) {
+        const navOffset = 90;
+        const rect = targetEl.getBoundingClientRect();
+        const absoluteTop = window.pageYOffset + rect.top;
+        window.scrollTo({
+          top: Math.max(0, absoluteTop - navOffset),
+          behavior: 'smooth'
+        });
+        return true;
+      }
+
+      attempts++;
+      if (attempts < maxAttempts) {
+        setTimeout(performScroll, 50);
+      }
+      return false;
+    };
+
+    const timer = setTimeout(performScroll, 60);
+    return () => clearTimeout(timer);
+  }, [location.hash, location.state, products.length]);
 
   // Fetch latest products
   useEffect(() => {
@@ -548,9 +585,20 @@ const Products = () => {
             </div>
           ) : filteredProducts.length > 0 ? (
             <div className="products-grid homepage-products-grid">
-              {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} layout="grid" />
-              ))}
+              {filteredProducts.map((product, index) => {
+                const cardId = index === 16 
+                  ? 'more-products' 
+                  : (index === 15 ? 'last-home-product' : `product-${product.id}`);
+
+                return (
+                  <ProductCard 
+                    key={product.id} 
+                    product={product} 
+                    layout="grid" 
+                    id={cardId}
+                  />
+                );
+              })}
             </div>
           ) : (
             <div className="filter-empty-state">

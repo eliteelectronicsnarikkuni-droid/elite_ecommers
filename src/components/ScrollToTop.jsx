@@ -8,7 +8,8 @@ import { useLocation } from 'react-router-dom';
  * from opening at the bottom.
  */
 const ScrollToTop = () => {
-  const { pathname, search } = useLocation();
+  const location = useLocation();
+  const { pathname, search, hash, state } = location;
 
   useEffect(() => {
     // If returning to Home with a saved scroll position from clicking a product,
@@ -17,14 +18,19 @@ const ScrollToTop = () => {
       return;
     }
 
-    if (!window.location.hash) {
+    // Do NOT reset scroll to top if navigating to more-products or scrollToUnseen is requested
+    if (hash === '#more-products' || state?.scrollToUnseen) {
+      return;
+    }
+
+    if (!hash) {
       window.scrollTo({
         top: 0,
         left: 0,
         behavior: 'instant' // Instant jump so user immediately sees the top of the new page
       });
     }
-  }, [pathname, search]);
+  }, [pathname, search, hash, state]);
 
   return null;
 };

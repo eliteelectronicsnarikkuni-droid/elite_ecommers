@@ -824,17 +824,20 @@ const Home = () => {
                       type="button" 
                       className="home-see-more-btn"
                       onClick={() => {
-                        navigate('/products');
-                        window.scrollTo({ top: 0, behavior: 'instant' });
+                        const targetProduct = filteredProducts[16] || filteredProducts[15];
+                        navigate('/products#more-products', {
+                          state: {
+                            scrollToUnseen: true,
+                            targetId: targetProduct?.id,
+                            fromIndex: 16
+                          }
+                        });
                       }}
+                      aria-label="See More Products"
                     >
                       <span>See More Products</span>
-                      <span className="see-more-count-pill">+{filteredProducts.length - 16} more</span>
                       <ArrowRight size={18} />
                     </button>
-                    <p className="home-see-more-hint">
-                      Showing 16 of {filteredProducts.length} products. Click to view the full catalog with search and filters.
-                    </p>
                   </div>
                 )}
               </>
