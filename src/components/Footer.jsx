@@ -99,31 +99,7 @@ const Footer = () => {
           </ul>
         </div>
 
-        {/* Column 3: Useful Link */}
-        <div className="footer-col">
-          <h3 className="footer-heading">Useful Link</h3>
-          <ul className="footer-links">
-            <li>
-              <Link to="/?q=Soldering">Soldering Irons</Link>
-            </li>
-            <li>
-              <Link to="/?q=Multimeter">Digital Multimeters</Link>
-            </li>
-            <li>
-              <Link to="/?q=Torch">Torches & Flashlights</Link>
-            </li>
-            <li>
-              <Link to="/?q=Components">Electronic Parts</Link>
-            </li>
-            <li>
-              <a href="https://wa.me/919447210273" target="_blank" rel="noopener noreferrer">
-                WhatsApp Orders
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        {/* Column 4: Contact Us */}
+        {/* Column 3: Contact Us */}
         <div className="footer-col" id="contact">
           <h3 className="footer-heading">Contact Us</h3>
           <ul className="footer-contact-info">

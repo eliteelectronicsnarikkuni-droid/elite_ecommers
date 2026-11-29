@@ -3238,7 +3238,7 @@
 }
 
 /* ========================================================
-   4-Column Dark Footer (About Us, Menu, Useful Link, Contact)
+   3-Column Dark Footer (About Us, Menu, Contact)
    ======================================================== */
 .grand-footer {
   background-color: #000000;
@@ -3252,7 +3252,7 @@
   max-width: 1200px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1.1fr 1.2fr;
+  grid-template-columns: 1.4fr 0.9fr 1.3fr;
   gap: clamp(2rem, 3.5vw, 3.5rem);
 }
 
