@@ -54,7 +54,9 @@ import {
   Check,
   Loader2,
   Search,
-  ExternalLink
+  ExternalLink,
+  Smartphone,
+  Monitor
 } from 'lucide-react';
 
 const CATEGORIES = [
@@ -81,20 +83,32 @@ const Admin = () => {
   // View Tab State ('products' | 'banners')
   const [activeAdminTab, setActiveAdminTab] = useState('products');
 
-  // Banner Management State
+  // Banner Management State (Phone & Desktop banners support)
   const [banners, setBanners] = useState([]);
   const [loadingBanners, setLoadingBanners] = useState(false);
   const [isBannerFormOpen, setIsBannerFormOpen] = useState(false);
+  const [editingBannerId, setEditingBannerId] = useState(null);
   const [bannerTitle, setBannerTitle] = useState('');
   const [bannerSubtitle, setBannerSubtitle] = useState('');
   const [bannerLink, setBannerLink] = useState('');
-  const [bannerFile, setBannerFile] = useState(null);
-  const [bannerPreviewUrl, setBannerPreviewUrl] = useState('');
-  const [bannerCompressionStats, setBannerCompressionStats] = useState(null);
-  const [compressingBanner, setCompressingBanner] = useState(false);
+  const [bannerTargetDevice, setBannerTargetDevice] = useState('all'); // 'all' | 'desktop' | 'mobile'
+
+  // Desktop Banner State
+  const [desktopBannerFile, setDesktopBannerFile] = useState(null);
+  const [desktopBannerPreviewUrl, setDesktopBannerPreviewUrl] = useState('');
+  const [desktopBannerStats, setDesktopBannerStats] = useState(null);
+  const [compressingDesktopBanner, setCompressingDesktopBanner] = useState(false);
+  const desktopBannerFileInputRef = useRef(null);
+
+  // Phone / Mobile Banner State
+  const [phoneBannerFile, setPhoneBannerFile] = useState(null);
+  const [phoneBannerPreviewUrl, setPhoneBannerPreviewUrl] = useState('');
+  const [phoneBannerStats, setPhoneBannerStats] = useState(null);
+  const [compressingPhoneBanner, setCompressingPhoneBanner] = useState(false);
+  const phoneBannerFileInputRef = useRef(null);
+
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [bannerError, setBannerError] = useState('');
-  const bannerFileInputRef = useRef(null);
 
   // Dashboard & Products State
   const [products, setProducts] = useState([]);
@@ -298,23 +312,23 @@ const Admin = () => {
     }
   };
 
-  const handleBannerFileSelect = async (e) => {
+  const handleDesktopBannerFileSelect = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setBannerError('');
-    setCompressingBanner(true);
+    setCompressingDesktopBanner(true);
     try {
-      // Smart WebP HD Compression for Banners preserving natural aspect ratio
+      // Smart WebP HD Compression for Desktop Banner (landscape)
       const result = await compressImage(file, {
         maxWidth: 2560,
         maxHeight: 1440,
         quality: 0.88
       });
 
-      setBannerFile(result.compressedFile);
-      setBannerPreviewUrl(result.previewUrl);
-      setBannerCompressionStats({
+      setDesktopBannerFile(result.compressedFile);
+      setDesktopBannerPreviewUrl(result.previewUrl);
+      setDesktopBannerStats({
         originalSize: result.originalSize,
         compressedSize: result.compressedSize,
         savedPercent: result.savedPercent,
@@ -323,10 +337,10 @@ const Admin = () => {
         compressedFormatted: formatFileSize(result.compressedSize)
       });
     } catch (err) {
-      console.warn('Image compression fallback:', err);
-      setBannerFile(file);
-      setBannerPreviewUrl(URL.createObjectURL(file));
-      setBannerCompressionStats({
+      console.warn('Desktop image compression fallback:', err);
+      setDesktopBannerFile(file);
+      setDesktopBannerPreviewUrl(URL.createObjectURL(file));
+      setDesktopBannerStats({
         originalSize: file.size,
         compressedSize: file.size,
         savedPercent: 0,
@@ -334,58 +348,166 @@ const Admin = () => {
         compressedFormatted: formatFileSize(file.size)
       });
     } finally {
-      setCompressingBanner(false);
+      setCompressingDesktopBanner(false);
     }
+  };
+
+  const handlePhoneBannerFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setBannerError('');
+    setCompressingPhoneBanner(true);
+    try {
+      // Smart WebP HD Compression for Phone Banner (portrait / mobile)
+      const result = await compressImage(file, {
+        maxWidth: 1200,
+        maxHeight: 1800,
+        quality: 0.88
+      });
+
+      setPhoneBannerFile(result.compressedFile);
+      setPhoneBannerPreviewUrl(result.previewUrl);
+      setPhoneBannerStats({
+        originalSize: result.originalSize,
+        compressedSize: result.compressedSize,
+        savedPercent: result.savedPercent,
+        savedBytes: result.savedBytes,
+        originalFormatted: formatFileSize(result.originalSize),
+        compressedFormatted: formatFileSize(result.compressedSize)
+      });
+    } catch (err) {
+      console.warn('Phone image compression fallback:', err);
+      setPhoneBannerFile(file);
+      setPhoneBannerPreviewUrl(URL.createObjectURL(file));
+      setPhoneBannerStats({
+        originalSize: file.size,
+        compressedSize: file.size,
+        savedPercent: 0,
+        originalFormatted: formatFileSize(file.size),
+        compressedFormatted: formatFileSize(file.size)
+      });
+    } finally {
+      setCompressingPhoneBanner(false);
+    }
+  };
+
+  const resetBannerForm = () => {
+    setEditingBannerId(null);
+    setBannerTitle('');
+    setBannerSubtitle('');
+    setBannerLink('');
+    setBannerTargetDevice('all');
+    setDesktopBannerFile(null);
+    setDesktopBannerPreviewUrl('');
+    setDesktopBannerStats(null);
+    setPhoneBannerFile(null);
+    setPhoneBannerPreviewUrl('');
+    setPhoneBannerStats(null);
+    setBannerError('');
+    setIsBannerFormOpen(false);
+  };
+
+  const handleEditBanner = (b) => {
+    setEditingBannerId(b.id);
+    setBannerTitle(b.title || '');
+    setBannerSubtitle(b.subtitle || '');
+    setBannerLink(b.link || '');
+    setBannerTargetDevice(b.targetDevice || (b.mobileImageUrl && !b.desktopImageUrl ? 'mobile' : (b.desktopImageUrl && !b.mobileImageUrl ? 'desktop' : 'all')));
+    setDesktopBannerPreviewUrl(b.desktopImageUrl || b.imageUrl || '');
+    setPhoneBannerPreviewUrl(b.mobileImageUrl || '');
+    setDesktopBannerFile(null);
+    setPhoneBannerFile(null);
+    setDesktopBannerStats(b.compressionInfo || null);
+    setPhoneBannerStats(b.mobileCompressionInfo || null);
+    setBannerError('');
+    setIsBannerFormOpen(true);
+
+    setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
   };
 
   const handleSaveBanner = async (e) => {
     e.preventDefault();
-    if (!bannerFile && !bannerPreviewUrl) {
-      setBannerError('Please select a banner image to upload.');
+    if (!desktopBannerPreviewUrl && !phoneBannerPreviewUrl) {
+      setBannerError('Please upload at least a Desktop Banner or a Phone Banner.');
       return;
     }
 
     setUploadingBanner(true);
     setBannerError('');
     try {
-      let finalImageUrl = bannerPreviewUrl;
-      let finalStats = bannerCompressionStats;
+      let finalDesktopUrl = desktopBannerPreviewUrl;
+      let finalDesktopStats = desktopBannerStats;
+      let finalPhoneUrl = phoneBannerPreviewUrl;
+      let finalPhoneStats = phoneBannerStats;
 
-      if (bannerFile) {
-        const uploadRes = await uploadBannerImage(bannerFile);
-        finalImageUrl = uploadRes.url;
+      // Upload Desktop Banner if a new file was chosen
+      if (desktopBannerFile) {
+        const uploadRes = await uploadBannerImage(desktopBannerFile, { isMobile: false });
+        finalDesktopUrl = uploadRes.url;
         if (uploadRes.compressionResult) {
-          finalStats = uploadRes.compressionResult;
+          finalDesktopStats = uploadRes.compressionResult;
         }
       }
 
-      const newBanner = {
-        id: `banner_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-        title: bannerTitle.trim(),
-        subtitle: bannerSubtitle.trim(),
-        imageUrl: finalImageUrl,
-        link: bannerLink.trim(),
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        compressionInfo: finalStats
-      };
+      // Upload Phone Banner if a new file was chosen
+      if (phoneBannerFile) {
+        const uploadRes = await uploadBannerImage(phoneBannerFile, { isMobile: true });
+        finalPhoneUrl = uploadRes.url;
+        if (uploadRes.compressionResult) {
+          finalPhoneStats = uploadRes.compressionResult;
+        }
+      }
 
-      const updatedBanners = [newBanner, ...banners];
+      const primaryUrl = finalDesktopUrl || finalPhoneUrl;
+
+      let updatedBanners;
+      if (editingBannerId) {
+        updatedBanners = banners.map((b) => {
+          if (b.id === editingBannerId) {
+            return {
+              ...b,
+              title: bannerTitle.trim(),
+              subtitle: bannerSubtitle.trim(),
+              imageUrl: primaryUrl,
+              desktopImageUrl: finalDesktopUrl,
+              mobileImageUrl: finalPhoneUrl,
+              targetDevice: bannerTargetDevice,
+              link: bannerLink.trim() || '#products-catalog',
+              compressionInfo: finalDesktopStats,
+              mobileCompressionInfo: finalPhoneStats
+            };
+          }
+          return b;
+        });
+      } else {
+        const newBanner = {
+          id: `banner_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+          title: bannerTitle.trim(),
+          subtitle: bannerSubtitle.trim(),
+          imageUrl: primaryUrl,
+          desktopImageUrl: finalDesktopUrl,
+          mobileImageUrl: finalPhoneUrl,
+          targetDevice: bannerTargetDevice,
+          link: bannerLink.trim() || '#products-catalog',
+          isActive: true,
+          createdAt: new Date().toISOString(),
+          compressionInfo: finalDesktopStats,
+          mobileCompressionInfo: finalPhoneStats
+        };
+        updatedBanners = [newBanner, ...banners];
+      }
+
       await saveBanners(updatedBanners);
       setBanners(updatedBanners);
 
-      // Reset form
-      setBannerTitle('');
-      setBannerSubtitle('');
-      setBannerLink('');
-      setBannerFile(null);
-      setBannerPreviewUrl('');
-      setBannerCompressionStats(null);
-      setIsBannerFormOpen(false);
+      resetBannerForm();
 
       setFeedback({
         type: 'success',
-        message: `Banner published! Compressed to ${finalStats?.compressedFormatted || 'WebP'} (${finalStats?.savedPercent || 0}% saved).`
+        message: editingBannerId ? 'Banner updated successfully!' : 'Banner published successfully to store!'
       });
     } catch (err) {
       console.error('Error saving banner:', err);
@@ -1463,18 +1585,23 @@ const Admin = () => {
 
       {activeAdminTab === 'banners' ? (
         <div className="admin-banners-view-container">
-          {/* BANNER UPLOAD FORM */}
+          {/* BANNER UPLOAD & EDIT FORM */}
           {isBannerFormOpen && (
             <div className="admin-card admin-banner-form-card" ref={formRef}>
               <div className="card-title-header">
                 <div className="card-title">
                   <ImageIcon size={22} />
-                  <h2>Add Promotional Hero Banner</h2>
+                  <div>
+                    <h2>{editingBannerId ? 'Edit Hero Banner' : 'Add Hero Banner'}</h2>
+                    <p className="admin-card-subtitle">
+                      Upload dedicated <strong>Desktop</strong> (landscape) and <strong>Phone</strong> (portrait) banners for an optimal cross-device experience.
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   className="banner-close-btn"
-                  onClick={() => setIsBannerFormOpen(false)}
+                  onClick={resetBannerForm}
                   title="Close form"
                 >
                   <X size={18} />
@@ -1489,75 +1616,238 @@ const Admin = () => {
               )}
 
               <form onSubmit={handleSaveBanner} className="admin-banner-form">
+                {/* DISPLAY TARGET SELECTOR */}
                 <div className="form-group">
                   <label>
-                    Banner Image <span className="required-star">*</span>
-                    <span className="banner-size-hint">(Recommended: 1920 × 800 or 1600 × 800 px landscape)</span>
+                    Banner Device Display Target
+                    <span className="banner-size-hint">(Choose which devices show this banner)</span>
                   </label>
+                  <div className="banner-target-selector">
+                    <button
+                      type="button"
+                      className={`banner-target-btn ${bannerTargetDevice === 'all' ? 'active' : ''}`}
+                      onClick={() => setBannerTargetDevice('all')}
+                    >
+                      <div className="target-icons-wrap">
+                        <Monitor size={16} />
+                        <Smartphone size={16} />
+                      </div>
+                      <span>Both (Desktop & Phone)</span>
+                    </button>
 
-                  <div 
-                    className={`banner-dropzone ${bannerPreviewUrl ? 'has-preview' : ''}`}
-                    onClick={() => bannerFileInputRef.current?.click()}
-                  >
-                    <input
-                      type="file"
-                      ref={bannerFileInputRef}
-                      onChange={handleBannerFileSelect}
-                      accept="image/png,image/jpeg,image/webp,image/jpg"
-                      style={{ display: 'none' }}
-                    />
+                    <button
+                      type="button"
+                      className={`banner-target-btn ${bannerTargetDevice === 'desktop' ? 'active' : ''}`}
+                      onClick={() => setBannerTargetDevice('desktop')}
+                    >
+                      <Monitor size={16} />
+                      <span>Desktop Only</span>
+                    </button>
 
-                    {compressingBanner ? (
-                      <div className="banner-compressing-state">
-                        <Loader2 size={32} className="spin-icon" />
-                        <span className="compressing-text">Compressing banner with WebP HD...</span>
-                      </div>
-                    ) : bannerPreviewUrl ? (
-                      <div className="banner-preview-wrapper">
-                        <img 
-                          src={bannerPreviewUrl} 
-                          alt="Banner preview" 
-                          className="banner-mockup-img" 
-                        />
-                        <div className="banner-change-overlay">
-                          <Upload size={18} />
-                          <span>Click to change banner image</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="banner-dropzone-placeholder">
-                        <div className="dropzone-icon-circle">
-                          <Upload size={28} />
-                        </div>
-                        <span className="dropzone-main-text">Click or drag banner image here</span>
-                        <span className="dropzone-sub-text">PNG, JPG, or WebP. Auto-compressed with client-side WebP</span>
-                      </div>
-                    )}
+                    <button
+                      type="button"
+                      className={`banner-target-btn ${bannerTargetDevice === 'mobile' ? 'active' : ''}`}
+                      onClick={() => setBannerTargetDevice('mobile')}
+                    >
+                      <Smartphone size={16} />
+                      <span>Phone Only</span>
+                    </button>
                   </div>
+                </div>
 
-                  {/* SMART COMPRESSION STATS BADGE */}
-                  {bannerCompressionStats && (
-                    <div className="banner-compression-card">
-                      <div className="compression-badge-header">
-                        <Zap size={16} className="zap-icon" />
-                        <strong>Smart Image Compression Result</strong>
-                        <span className="compression-tag">WebP Ready</span>
-                      </div>
-                      <div className="compression-stats-row">
-                        <div className="stat-col">
-                          <span className="stat-label">Original Size</span>
-                          <span className="stat-val original">{bannerCompressionStats.originalFormatted}</span>
-                        </div>
-                        <div className="stat-arrow">→</div>
-                        <div className="stat-col">
-                          <span className="stat-label">Optimized Size</span>
-                          <span className="stat-val compressed">{bannerCompressionStats.compressedFormatted}</span>
-                        </div>
-                        <div className="stat-col highlight">
-                          <span className="stat-label">Space Saved</span>
-                          <span className="stat-val saved">🎉 {bannerCompressionStats.savedPercent}% Smaller!</span>
+                {/* DUAL UPLOAD SLOTS: DESKTOP & PHONE */}
+                <div className="banner-dual-upload-grid">
+                  {/* DESKTOP BANNER SLOT */}
+                  {(bannerTargetDevice === 'all' || bannerTargetDevice === 'desktop') && (
+                    <div className="banner-upload-box">
+                      <div className="banner-box-header">
+                        <div className="device-header-left">
+                          <span className="device-type-badge desktop">
+                            <Monitor size={14} /> Desktop Banner
+                          </span>
+                          <span className="banner-size-hint">Landscape (1920 × 800 or 1600 × 800 px)</span>
                         </div>
                       </div>
+
+                      <div 
+                        className={`banner-dropzone ${desktopBannerPreviewUrl ? 'has-preview' : ''}`}
+                        onClick={() => desktopBannerFileInputRef.current?.click()}
+                      >
+                        <input
+                          type="file"
+                          ref={desktopBannerFileInputRef}
+                          onChange={handleDesktopBannerFileSelect}
+                          accept="image/png,image/jpeg,image/webp,image/jpg"
+                          style={{ display: 'none' }}
+                        />
+
+                        {compressingDesktopBanner ? (
+                          <div className="banner-compressing-state">
+                            <Loader2 size={30} className="spin-icon" />
+                            <span className="compressing-text">Compressing Desktop banner (WebP)...</span>
+                          </div>
+                        ) : desktopBannerPreviewUrl ? (
+                          <div className="banner-preview-wrapper desktop-preview">
+                            <img 
+                              src={desktopBannerPreviewUrl} 
+                              alt="Desktop Banner preview" 
+                              className="banner-mockup-img" 
+                            />
+                            <div className="banner-change-overlay">
+                              <Upload size={18} />
+                              <span>Click to change Desktop banner</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="banner-dropzone-placeholder">
+                            <div className="dropzone-icon-circle desktop">
+                              <Monitor size={26} />
+                            </div>
+                            <span className="dropzone-main-text">Upload Desktop Banner</span>
+                            <span className="dropzone-sub-text">Recommended for laptops & wide displays (16:9 / 2:1)</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {desktopBannerPreviewUrl && (
+                        <div className="banner-slot-actions">
+                          <button
+                            type="button"
+                            className="banner-remove-slot-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDesktopBannerFile(null);
+                              setDesktopBannerPreviewUrl('');
+                              setDesktopBannerStats(null);
+                            }}
+                          >
+                            <Trash2 size={13} /> Remove Desktop Banner
+                          </button>
+                        </div>
+                      )}
+
+                      {/* DESKTOP SMART COMPRESSION STATS BADGE */}
+                      {desktopBannerStats && (
+                        <div className="banner-compression-card">
+                          <div className="compression-badge-header">
+                            <Zap size={14} className="zap-icon" />
+                            <strong>Desktop WebP Compression</strong>
+                            <span className="compression-tag">Optimized</span>
+                          </div>
+                          <div className="compression-stats-row">
+                            <div className="stat-col">
+                              <span className="stat-label">Original</span>
+                              <span className="stat-val original">{desktopBannerStats.originalFormatted}</span>
+                            </div>
+                            <div className="stat-arrow">→</div>
+                            <div className="stat-col">
+                              <span className="stat-label">WebP</span>
+                              <span className="stat-val compressed">{desktopBannerStats.compressedFormatted}</span>
+                            </div>
+                            <div className="stat-col highlight">
+                              <span className="stat-label">Saved</span>
+                              <span className="stat-val saved">🎉 {desktopBannerStats.savedPercent}% Smaller!</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* PHONE / MOBILE BANNER SLOT */}
+                  {(bannerTargetDevice === 'all' || bannerTargetDevice === 'mobile') && (
+                    <div className="banner-upload-box">
+                      <div className="banner-box-header">
+                        <div className="device-header-left">
+                          <span className="device-type-badge phone">
+                            <Smartphone size={14} /> Phone Banner
+                          </span>
+                          <span className="banner-size-hint">Portrait / Mobile (1080 × 1350 or 800 × 1000 px)</span>
+                        </div>
+                      </div>
+
+                      <div 
+                        className={`banner-dropzone ${phoneBannerPreviewUrl ? 'has-preview' : ''}`}
+                        onClick={() => phoneBannerFileInputRef.current?.click()}
+                      >
+                        <input
+                          type="file"
+                          ref={phoneBannerFileInputRef}
+                          onChange={handlePhoneBannerFileSelect}
+                          accept="image/png,image/jpeg,image/webp,image/jpg"
+                          style={{ display: 'none' }}
+                        />
+
+                        {compressingPhoneBanner ? (
+                          <div className="banner-compressing-state">
+                            <Loader2 size={30} className="spin-icon" />
+                            <span className="compressing-text">Compressing Phone banner (WebP)...</span>
+                          </div>
+                        ) : phoneBannerPreviewUrl ? (
+                          <div className="banner-preview-wrapper phone-preview">
+                            <img 
+                              src={phoneBannerPreviewUrl} 
+                              alt="Phone Banner preview" 
+                              className="banner-mockup-img" 
+                            />
+                            <div className="banner-change-overlay">
+                              <Upload size={18} />
+                              <span>Click to change Phone banner</span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="banner-dropzone-placeholder">
+                            <div className="dropzone-icon-circle phone">
+                              <Smartphone size={26} />
+                            </div>
+                            <span className="dropzone-main-text">Upload Phone Banner</span>
+                            <span className="dropzone-sub-text">Recommended for mobile smartphones (4:5 / 9:16)</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {phoneBannerPreviewUrl && (
+                        <div className="banner-slot-actions">
+                          <button
+                            type="button"
+                            className="banner-remove-slot-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPhoneBannerFile(null);
+                              setPhoneBannerPreviewUrl('');
+                              setPhoneBannerStats(null);
+                            }}
+                          >
+                            <Trash2 size={13} /> Remove Phone Banner
+                          </button>
+                        </div>
+                      )}
+
+                      {/* PHONE SMART COMPRESSION STATS BADGE */}
+                      {phoneBannerStats && (
+                        <div className="banner-compression-card">
+                          <div className="compression-badge-header">
+                            <Zap size={14} className="zap-icon" />
+                            <strong>Phone WebP Compression</strong>
+                            <span className="compression-tag">Optimized</span>
+                          </div>
+                          <div className="compression-stats-row">
+                            <div className="stat-col">
+                              <span className="stat-label">Original</span>
+                              <span className="stat-val original">{phoneBannerStats.originalFormatted}</span>
+                            </div>
+                            <div className="stat-arrow">→</div>
+                            <div className="stat-col">
+                              <span className="stat-label">WebP</span>
+                              <span className="stat-val compressed">{phoneBannerStats.compressedFormatted}</span>
+                            </div>
+                            <div className="stat-col highlight">
+                              <span className="stat-label">Saved</span>
+                              <span className="stat-val saved">🎉 {phoneBannerStats.savedPercent}% Smaller!</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1586,7 +1876,7 @@ const Admin = () => {
                   <label>Click Destination / Link <span className="optional-tag">(Optional)</span></label>
                   <input
                     type="text"
-                    placeholder="e.g. /category/Speakers & Audio or a product URL"
+                    placeholder="e.g. #products-catalog, /category/Speakers & Audio or a product URL"
                     value={bannerLink}
                     onChange={(e) => setBannerLink(e.target.value)}
                   />
@@ -1596,7 +1886,7 @@ const Admin = () => {
                   <button
                     type="submit"
                     className="save-product-btn"
-                    disabled={uploadingBanner || compressingBanner || (!bannerFile && !bannerPreviewUrl)}
+                    disabled={uploadingBanner || compressingDesktopBanner || compressingPhoneBanner || (!desktopBannerPreviewUrl && !phoneBannerPreviewUrl)}
                   >
                     {uploadingBanner ? (
                       <>
@@ -1606,7 +1896,7 @@ const Admin = () => {
                     ) : (
                       <>
                         <Upload size={18} />
-                        <span>Publish Banner to Store</span>
+                        <span>{editingBannerId ? 'Update Banner' : 'Publish Banner to Store'}</span>
                       </>
                     )}
                   </button>
@@ -1614,12 +1904,7 @@ const Admin = () => {
                   <button
                     type="button"
                     className="cancel-form-btn"
-                    onClick={() => {
-                      setIsBannerFormOpen(false);
-                      setBannerFile(null);
-                      setBannerPreviewUrl('');
-                      setBannerCompressionStats(null);
-                    }}
+                    onClick={resetBannerForm}
                     disabled={uploadingBanner}
                   >
                     Cancel
@@ -1640,7 +1925,10 @@ const Admin = () => {
                 <button
                   type="button"
                   className="add-banner-quick-btn"
-                  onClick={() => setIsBannerFormOpen(true)}
+                  onClick={() => {
+                    resetBannerForm();
+                    setIsBannerFormOpen(true);
+                  }}
                 >
                   <Plus size={16} />
                   <span>Add Banner</span>
@@ -1659,77 +1947,124 @@ const Admin = () => {
                   <ImageIcon size={38} />
                 </div>
                 <h3>No Banners Added Yet</h3>
-                <p>Add high-impact promotional banners to promote featured collections or discounts on the homepage.</p>
+                <p>Add high-impact promotional banners with separate desktop and phone graphics for the homepage.</p>
                 <button
                   type="button"
                   className="empty-add-banner-btn"
-                  onClick={() => setIsBannerFormOpen(true)}
+                  onClick={() => {
+                    resetBannerForm();
+                    setIsBannerFormOpen(true);
+                  }}
                 >
                   <Plus size={16} /> Upload First Banner
                 </button>
               </div>
             ) : (
               <div className="admin-banners-grid">
-                {banners.map((b, idx) => (
-                  <div key={b.id || idx} className={`admin-banner-item-card ${b.isActive === false ? 'inactive' : ''}`}>
-                    <div className="banner-item-preview-box">
-                      <img src={b.imageUrl} alt={b.title || 'Store Banner'} className="banner-item-thumb" />
-                      <div className="banner-item-status-pill">
-                        {b.isActive !== false ? (
-                          <span className="status-live-tag">● Live on Store</span>
+                {banners.map((b, idx) => {
+                  const hasDesktop = Boolean(b.desktopImageUrl || (!b.mobileImageUrl && b.imageUrl));
+                  const hasPhone = Boolean(b.mobileImageUrl);
+                  const isBoth = Boolean(b.desktopImageUrl && b.mobileImageUrl);
+
+                  return (
+                    <div key={b.id || idx} className={`admin-banner-item-card ${b.isActive === false ? 'inactive' : ''}`}>
+                      <div className="banner-item-preview-box">
+                        {isBoth ? (
+                          <div className="banner-dual-thumbs-container">
+                            <div className="banner-split-thumb desktop">
+                              <img src={b.desktopImageUrl || b.imageUrl} alt="Desktop version" className="banner-item-thumb" />
+                              <span className="split-thumb-pill"><Monitor size={10} /> Desktop</span>
+                            </div>
+                            <div className="banner-split-thumb phone">
+                              <img src={b.mobileImageUrl} alt="Phone version" className="banner-item-thumb" />
+                              <span className="split-thumb-pill"><Smartphone size={10} /> Phone</span>
+                            </div>
+                          </div>
                         ) : (
-                          <span className="status-hidden-tag">Hidden</span>
+                          <img 
+                            src={b.desktopImageUrl || b.imageUrl || b.mobileImageUrl} 
+                            alt={b.title || 'Store Banner'} 
+                            className="banner-item-thumb" 
+                          />
+                        )}
+
+                        <div className="banner-item-status-pill">
+                          {b.isActive !== false ? (
+                            <span className="status-live-tag">● Live on Store</span>
+                          ) : (
+                            <span className="status-hidden-tag">Hidden</span>
+                          )}
+                        </div>
+
+                        <div className="banner-item-device-pill">
+                          {isBoth ? (
+                            <span className="device-tag-both"><Monitor size={11} /> + <Smartphone size={11} /> Responsive</span>
+                          ) : hasPhone || b.targetDevice === 'mobile' ? (
+                            <span className="device-tag-mobile"><Smartphone size={11} /> Phone Only</span>
+                          ) : (
+                            <span className="device-tag-desktop"><Monitor size={11} /> Desktop Only</span>
+                          )}
+                        </div>
+
+                        {(b.compressionInfo?.savedPercent || b.mobileCompressionInfo?.savedPercent) && (
+                          <div className="banner-item-compression-tag">
+                            <Zap size={11} /> WebP {Math.max(b.compressionInfo?.savedPercent || 0, b.mobileCompressionInfo?.savedPercent || 0)}% Saved
+                          </div>
                         )}
                       </div>
-                      {b.compressionInfo?.savedPercent ? (
-                        <div className="banner-item-compression-tag">
-                          <Zap size={11} /> {b.compressionInfo.savedPercent}% WebP Compressed
+
+                      <div className="banner-item-info">
+                        <div className="banner-item-title-row">
+                          <h4 className="banner-item-heading">{b.title || 'Promotional Banner'}</h4>
                         </div>
-                      ) : null}
-                    </div>
+                        {b.subtitle && <p className="banner-item-sub">{b.subtitle}</p>}
+                        {b.link && (
+                          <div className="banner-item-link-wrap">
+                            <ExternalLink size={12} />
+                            <span className="banner-item-link-text">{b.link}</span>
+                          </div>
+                        )}
 
-                    <div className="banner-item-info">
-                      <div className="banner-item-title-row">
-                        <h4 className="banner-item-heading">{b.title || 'Promotional Banner'}</h4>
-                      </div>
-                      {b.subtitle && <p className="banner-item-sub">{b.subtitle}</p>}
-                      {b.link && (
-                        <div className="banner-item-link-wrap">
-                          <ExternalLink size={12} />
-                          <span className="banner-item-link-text">{b.link}</span>
+                        <div className="banner-item-actions-row">
+                          <button
+                            type="button"
+                            className="banner-action-edit-btn"
+                            onClick={() => handleEditBanner(b)}
+                            title="Edit banner"
+                          >
+                            <Pencil size={13} /> Edit
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`banner-action-vis-btn ${b.isActive === false ? 'is-hidden' : 'is-visible'}`}
+                            onClick={() => handleToggleBannerActive(b.id)}
+                            title={b.isActive === false ? 'Show banner on store' : 'Hide banner from store'}
+                          >
+                            {b.isActive === false ? (
+                              <>
+                                <Eye size={14} /> Show
+                              </>
+                            ) : (
+                              <>
+                                <EyeOff size={14} /> Hide
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            className="banner-action-del-btn"
+                            onClick={() => handleDeleteBanner(b.id)}
+                            title="Delete this banner"
+                          >
+                            <Trash2 size={14} /> Delete
+                          </button>
                         </div>
-                      )}
-
-                      <div className="banner-item-actions-row">
-                        <button
-                          type="button"
-                          className={`banner-action-vis-btn ${b.isActive === false ? 'is-hidden' : 'is-visible'}`}
-                          onClick={() => handleToggleBannerActive(b.id)}
-                          title={b.isActive === false ? 'Show banner on store' : 'Hide banner from store'}
-                        >
-                          {b.isActive === false ? (
-                            <>
-                              <Eye size={14} /> Show on Store
-                            </>
-                          ) : (
-                            <>
-                              <EyeOff size={14} /> Hide Banner
-                            </>
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="banner-action-del-btn"
-                          onClick={() => handleDeleteBanner(b.id)}
-                          title="Delete this banner"
-                        >
-                          <Trash2 size={14} /> Delete
-                        </button>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

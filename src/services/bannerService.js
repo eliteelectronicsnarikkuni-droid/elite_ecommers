@@ -11,6 +11,9 @@ const DEFAULT_BANNERS = [
     title: '',
     subtitle: '',
     imageUrl: '/banner-hero.jpg',
+    desktopImageUrl: '/banner-hero.jpg',
+    mobileImageUrl: '',
+    targetDevice: 'all',
     link: '#products-catalog',
     isActive: true,
     createdAt: new Date().toISOString()
@@ -18,6 +21,29 @@ const DEFAULT_BANNERS = [
 ];
 
 let memoryBannerCache = null;
+
+const normalizeBannerItem = (b) => {
+  if (!b) return null;
+  const desktopImg = b.desktopImageUrl || b.desktop_image_url || b.imageUrl || b.image_url || '';
+  const mobileImg = b.mobileImageUrl || b.mobile_image_url || '';
+  const primaryImg = desktopImg || mobileImg;
+  const targetDevice = b.targetDevice || b.target_device || (mobileImg && !desktopImg ? 'mobile' : (desktopImg && !mobileImg ? 'desktop' : 'all'));
+  
+  return {
+    id: b.id || `banner_${Date.now()}`,
+    title: b.title || '',
+    subtitle: b.subtitle || '',
+    imageUrl: primaryImg,
+    desktopImageUrl: desktopImg,
+    mobileImageUrl: mobileImg,
+    targetDevice,
+    link: b.link || '#products-catalog',
+    isActive: b.is_active !== undefined ? Boolean(b.is_active) : (b.isActive !== undefined ? Boolean(b.isActive) : true),
+    createdAt: b.created_at || b.createdAt || new Date().toISOString(),
+    compressionInfo: b.compression_info || b.compressionInfo || null,
+    mobileCompressionInfo: b.mobile_compression_info || b.mobileCompressionInfo || null
+  };
+};
 
 /**
  * Synchronous local read for instant 0ms render without layout shifts
@@ -31,19 +57,21 @@ export const getCachedBanners = () => {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        // Upgrade legacy default unsplash banner if present
-        const upgraded = parsed.map(b => {
+        const upgraded = parsed.map((b) => {
           if (b.id === 'default_banner_1' && b.imageUrl && b.imageUrl.includes('unsplash.com')) {
             return {
               ...b,
               title: '',
               subtitle: '',
               imageUrl: '/banner-hero.jpg',
+              desktopImageUrl: '/banner-hero.jpg',
+              mobileImageUrl: '',
+              targetDevice: 'all',
               link: '#products-catalog'
             };
           }
-          return b;
-        });
+          return normalizeBannerItem(b);
+        }).filter(Boolean);
         memoryBannerCache = upgraded;
         return upgraded;
       }
@@ -79,16 +107,14 @@ export const getBanners = async () => {
               title = '';
               subtitle = '';
             }
-            return {
-              id: b.id || `banner_${Date.now()}`,
+            return normalizeBannerItem({
+              ...b,
+              imageUrl: img,
               title,
               subtitle,
-              imageUrl: img,
-              link,
-              isActive: b.is_active !== undefined ? Boolean(b.is_active) : (b.isActive !== undefined ? Boolean(b.isActive) : true),
-              createdAt: b.created_at || new Date().toISOString()
-            };
-          });
+              link
+            });
+          }).filter(Boolean);
           memoryBannerCache = formatted;
           try {
             localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(formatted));
@@ -110,18 +136,21 @@ export const getBanners = async () => {
         try {
           let parsed = JSON.parse(prodData.description);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            parsed = parsed.map(b => {
+            parsed = parsed.map((b) => {
               if (b.id === 'default_banner_1' && b.imageUrl && b.imageUrl.includes('unsplash.com')) {
                 return {
                   ...b,
                   title: '',
                   subtitle: '',
                   imageUrl: '/banner-hero.jpg',
+                  desktopImageUrl: '/banner-hero.jpg',
+                  mobileImageUrl: '',
+                  targetDevice: 'all',
                   link: '#products-catalog'
                 };
               }
-              return b;
-            });
+              return normalizeBannerItem(b);
+            }).filter(Boolean);
             memoryBannerCache = parsed;
             try {
               localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(parsed));
@@ -150,10 +179,12 @@ export const saveBanners = async (bannersList) => {
     throw new Error('Invalid banners list provided');
   }
 
+  const normalizedList = bannersList.map(normalizeBannerItem).filter(Boolean);
+
   // Update memory & local cache immediately
-  memoryBannerCache = [...bannersList];
+  memoryBannerCache = [...normalizedList];
   try {
-    localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(bannersList));
+    localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(normalizedList));
   } catch (e) {
     console.warn('Error saving banners to localStorage:', e);
   }
@@ -167,11 +198,11 @@ export const saveBanners = async (bannersList) => {
       const { error } = await supabase
         .from('banners')
         .upsert(
-          bannersList.map((b) => ({
+          normalizedList.map((b) => ({
             id: String(b.id),
             title: b.title || '',
             subtitle: b.subtitle || '',
-            image_url: b.imageUrl || '',
+            image_url: b.desktopImageUrl || b.imageUrl || b.mobileImageUrl || '',
             link: b.link || '',
             is_active: b.isActive !== false,
             created_at: b.createdAt || new Date().toISOString()
@@ -186,14 +217,14 @@ export const saveBanners = async (bannersList) => {
 
     // Always keep system record in `products` in sync so data is bulletproof
     try {
-      const primaryBannerImg = bannersList.find((b) => b.isActive !== false)?.imageUrl || bannersList[0]?.imageUrl || '';
+      const primaryBannerImg = normalizedList.find((b) => b.isActive !== false)?.imageUrl || normalizedList[0]?.imageUrl || '';
       await supabase.from('products').upsert({
         id: SYSTEM_BANNERS_RECORD_ID,
         name: '__SITE_BANNERS__',
         price: 0,
         category: '__system__',
         image_url: primaryBannerImg,
-        description: JSON.stringify(bannersList),
+        description: JSON.stringify(normalizedList),
         features: ['__hidden__:true', '__system__:banners']
       });
     } catch (err) {
@@ -205,31 +236,39 @@ export const saveBanners = async (bannersList) => {
     }
   }
 
-  return { success: true, banners: bannersList };
+  return { success: true, banners: normalizedList };
 };
 
 /**
  * Upload banner image with Smart HD WebP compression
- * - Automatically resizes oversized graphics to optimal banner dimensions (1920x960 max)
- * - Compresses to modern WebP with 85% quality
+ * - Automatically resizes graphics to optimal display proportions:
+ *   Desktop: max 2560x1440 landscape
+ *   Phone/Mobile: max 1200x1800 portrait
+ * - Compresses to modern WebP with 88% quality
  * - Returns public URL and compression stats
  */
-export const uploadBannerImage = async (file) => {
+export const uploadBannerImage = async (file, options = {}) => {
   if (!file) throw new Error('No image file provided');
+
+  const isMobile = Boolean(options.isMobile);
+  const maxWidth = options.maxWidth || (isMobile ? 1200 : 2560);
+  const maxHeight = options.maxHeight || (isMobile ? 1800 : 1440);
+  const quality = options.quality !== undefined ? options.quality : 0.88;
 
   // 1. Perform high-performance client-side WebP compression preserving natural aspect ratio
   const compressionResult = await compressImage(file, {
-    maxWidth: 2560,
-    maxHeight: 1440,
-    quality: 0.88
+    maxWidth,
+    maxHeight,
+    quality
   });
 
   const fileToUpload = compressionResult.compressedFile || file;
+  const prefix = isMobile ? 'phone' : 'desktop';
 
   // 2. Upload to Supabase Storage bucket 'product-images' under 'banners/'
   if (isSupabaseConfigured && supabase) {
-    const fileExt = fileToUpload.name.split('.').pop() || 'webp';
-    const fileName = `banner_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+    const fileExt = fileToUpload.name?.split('.').pop() || 'webp';
+    const fileName = `banner_${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
     const filePath = `banners/${fileName}`;
 
     const { error } = await supabase.storage

@@ -46,9 +46,37 @@ const Home = () => {
   const [banners, setBanners] = useState(() => cachedBanners || []);
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
 
+  // Screen width detection for responsive banner targeting
+  const [isMobileScreen, setIsMobileScreen] = useState(
+    () => (typeof window !== 'undefined' ? window.innerWidth <= 768 : false)
+  );
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobileScreen(window.innerWidth <= 768);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   const activeBanners = useMemo(() => {
-    return (banners || []).filter((b) => b && b.isActive !== false && b.imageUrl);
-  }, [banners]);
+    return (banners || []).filter((b) => {
+      if (!b || b.isActive === false) return false;
+      const hasImg = b.imageUrl || b.desktopImageUrl || b.mobileImageUrl;
+      if (!hasImg) return false;
+
+      // Filter based on explicit device target if set
+      if (b.targetDevice === 'mobile' && !isMobileScreen) return false;
+      if (b.targetDevice === 'desktop' && isMobileScreen) return false;
+      return true;
+    });
+  }, [banners, isMobileScreen]);
+
+  useEffect(() => {
+    if (activeBannerIdx >= activeBanners.length && activeBanners.length > 0) {
+      setActiveBannerIdx(0);
+    }
+  }, [activeBanners.length, activeBannerIdx]);
 
   // Load latest banners from Supabase
   useEffect(() => {
@@ -329,12 +357,29 @@ const Home = () => {
                 }}
                 aria-label="Shop our products collection"
               >
-                <img 
-                  src={activeBanners[activeBannerIdx]?.imageUrl} 
-                  alt={activeBanners[activeBannerIdx]?.title || 'Store promotion banner'} 
-                  className="store-banner-img"
-                  loading="eager"
-                />
+                {(() => {
+                  const currentBanner = activeBanners[activeBannerIdx];
+                  const desktopImg = currentBanner?.desktopImageUrl || currentBanner?.imageUrl || '';
+                  const mobileImg = currentBanner?.mobileImageUrl || currentBanner?.imageUrl || '';
+                  const fallbackImg = isMobileScreen ? (mobileImg || desktopImg) : (desktopImg || mobileImg);
+
+                  return (
+                    <picture className="store-banner-picture">
+                      {mobileImg && (
+                        <source media="(max-width: 768px)" srcSet={mobileImg} />
+                      )}
+                      {desktopImg && (
+                        <source media="(min-width: 769px)" srcSet={desktopImg} />
+                      )}
+                      <img 
+                        src={fallbackImg} 
+                        alt={currentBanner?.title || 'Store promotion banner'} 
+                        className="store-banner-img"
+                        loading="eager"
+                      />
+                    </picture>
+                  );
+                })()}
                 {(activeBanners[activeBannerIdx]?.title || activeBanners[activeBannerIdx]?.subtitle) && (
                   <div className="banner-caption-overlay">
                     <span className="banner-caption-tag">Special Offer</span>
