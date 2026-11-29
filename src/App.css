@@ -639,9 +639,7 @@
   display: block;
   width: 100%;
   height: auto;
-  max-height: 540px;
-  object-fit: cover;
-  object-position: center;
+  object-fit: contain;
   transition: transform 0.3s ease;
 }
 
@@ -714,9 +712,7 @@
     display: block;
     width: 100%;
     height: auto;
-    max-height: 580px;
-    object-fit: cover;
-    object-position: center;
+    object-fit: contain;
   }
 
   .banner-category-pills {
